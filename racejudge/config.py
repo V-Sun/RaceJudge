@@ -41,6 +41,18 @@ class RaceJudgeConfig:
         default_factory=lambda: _env("RJ_LITELLM_BASE_URL", "")
     )
 
+    # allocator judge backend: rocketride (HTTP verdict service) | local_llm
+    # (a local vLLM OpenAI-compatible model) | rule (the built-in decide_locally).
+    judge_backend: str = field(
+        default_factory=lambda: _env("RJ_JUDGE_BACKEND", "rocketride")
+    )
+    judge_llm_url: str = field(
+        default_factory=lambda: _env("RJ_JUDGE_LLM_URL", "http://localhost:8000/v1")
+    )
+    judge_model: str = field(
+        default_factory=lambda: _env("RJ_JUDGE_MODEL", "")
+    )
+
 
 def load_config() -> RaceJudgeConfig:
     return RaceJudgeConfig()

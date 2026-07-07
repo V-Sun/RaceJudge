@@ -23,6 +23,14 @@ from .config import load_config
 from .models import Racer, RaceState
 
 
+def _fmt_evidence(ev) -> str:
+    """Render the rule backend's dict evidence as a short sentence (the LLM
+    backend already returns a plain sentence)."""
+    if isinstance(ev, dict):
+        return ", ".join(f"{k}={v}" for k, v in ev.items())
+    return str(ev)
+
+
 def _load_racers(traces_dir: Path) -> list[tuple[Racer, Path, Path, dict]]:
     """One racer per <run_id>.trajectory.jsonl (+ .result.json) in the dir."""
     out = []
@@ -82,17 +90,22 @@ def run_race(traces_dir: Path, patch: Path, race_id: str = "race-1",
 
     print("=" * 78)
     for snap in checkpoint_loop(state):
-        print(f"checkpoint {snap['checkpoint']:>3}  (verdict: {snap['verdict_source']})")
-        for rc in snap["racers"]:
-            dec = next((d for d in snap["decisions"] if d["id"] == rc["id"]), None)
-            mark = {"running": "· ", "throttled": "~ ", "cut": "✂ ", "done": "✓ "}.get(rc["status"], "  ")
-            line = (f"   {mark}{rc['id']:<28} status={rc['status']:<9} "
-                    f"progress={rc['progress']:<5} spent=${rc['spent_usd']:<7}")
-            if dec and dec["action"] == "cut":
+        print(f"checkpoint {snap['checkpoint']:>3}   verdict backend: {snap['verdict_source']}")
+        for ag in snap["agents"]:
+            mark = {"running": "· ", "throttled": "~ ", "cut": "✂ ", "done": "✓ "}.get(ag["status"], "  ")
+            if "signals" not in ag:  # already cut at an earlier checkpoint
+                print(f"  {mark}{ag['id']:<26} (cut earlier)")
+                continue
+            s = ag["signals"]
+            print(f"  {mark}{ag['id']:<26} progress={s['progress']:<5} thrash={s['thrash']} "
+                  f"off_task={s['off_task_files']} spent=${s['spent_usd']:<7} "
+                  f"save_if_cut=${s['cost_saved_if_cut_usd']}")
+            dec = ag.get("decision")
+            if dec:
                 ev = dec["evidence"]
-                line += (f" -> CUT (ppd={ev.get('progress_per_dollar')}, thrash={ev.get('thrash')}, "
-                         f"off_task={ev.get('off_task_files')}) saved=${dec['cost_saved_usd']}")
-            print(line)
+                ev_str = ev if isinstance(ev, str) else _fmt_evidence(ev)
+                extra = f"   [saved ${dec['cost_saved_usd']}]" if dec["action"] == "cut" else ""
+                print(f"       └─ verdict: {dec['action'].upper():<8} — {ev_str}{extra}")
         print("-" * 78)
 
     # winner = the racer that was never cut
