@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "racejudge"
+version = "0.1.0"
+description = "Budget-allocated agent races over RabbitHoleBench tasks, judged on Ferret's behavior graph"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = [
+    "neo4j>=5.20",
+    "pyyaml>=6.0",
+]
+
+# RaceJudge reuses two sibling projects rather than vendoring them; install both
+# editable alongside it (see README). They are intentionally not pinned as git
+# deps so a private/offline checkout still works.
+#   ferret          https://github.com/V-Sun/ferret
+#   rabbitholebench https://github.com/V-Sun/rabbitholebench
+
+[tool.setuptools.packages.find]
+include = ["racejudge*"]
