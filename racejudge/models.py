@@ -13,8 +13,14 @@ class Racer:
     name: str
     model: str
     virtual_key: str
-    status: str = "running"  # running | paused | killed | done
+    status: str = "running"  # running | throttled | cut | done
     spent_usd: float = 0.0
+    cost_saved_usd: float = 0.0
+    progress: float = 0.0
+    # provenance of the captured trace, used for spend/cost-saved math
+    total_tokens: int = 0
+    total_cost_usd: float = 0.0
+    total_steps: int = 0
 
 
 @dataclass
@@ -37,3 +43,10 @@ class RaceState:
     racers: list[Racer] = field(default_factory=list)
     checkpoint: Checkpoint = field(default_factory=lambda: Checkpoint(0))
     decisions: list[AllocationDecision] = field(default_factory=list)
+    # live handles the allocator needs; not part of the serialized state, so the
+    # checkpoint_loop(race_state) signature stays single-arg.
+    graph: object = field(default=None, repr=False)
+    config: object = field(default=None, repr=False)
+
+    def funded(self) -> list[Racer]:
+        return [r for r in self.racers if r.status not in ("cut",)]

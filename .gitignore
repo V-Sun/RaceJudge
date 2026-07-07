@@ -5,3 +5,11 @@ __pycache__/
 .pytest_cache/
 runs/
 results/
+
+# secrets / local credentials — never commit
+.env
+*.env
+aura.env
+*.credentials
+secrets*
+neo4j*.env

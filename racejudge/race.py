@@ -1,35 +1,131 @@
-"""RaceJudge entrypoint (STUB).
+"""RaceJudge entrypoint: drive one full race end to end.
 
-Loads N captured traces, opens a Race in the shared graph, and will drive the
-checkpoint loop to completion. Imports are wired to the reused infrastructure;
-the run logic is a TODO.
+Ingest N captured traces into the shared graph as one Race, run the checkpoint
+allocator to completion, verify the surviving racer, and summarize.
+
+    python -m racejudge.race --traces <dir> --patch <gold.patch>
 """
 
 from __future__ import annotations
 
+import argparse
+import json
+import sys
 from pathlib import Path
 
 from ferret.graph.client import GraphClient
-from ferret.sandbox.base import SandboxRunner  # noqa: F401  (future: live racers)
-from rabbitholebench.scorer import check_task_success  # noqa: F401  (future: verify winner)
+from ferret.graph.schema import wipe
+from rabbitholebench.scorer import check_task_success  # RHB verification path
 
-from . import ingest, signals  # noqa: F401  (signals used once the loop lands)
-from .allocator import checkpoint_loop  # noqa: F401
+from . import ingest
+from .allocator import checkpoint_loop
 from .config import load_config
-from .models import Checkpoint, Racer, RaceState  # noqa: F401
+from .models import Racer, RaceState
 
 
-def run_race(task_id: str, trace_paths: list[Path], race_id: str = "race-1") -> None:
-    """Load traces, create the Race, drive the checkpoint loop. NOT IMPLEMENTED."""
-    # config = load_config()
-    # graph = GraphClient(config.neo4j)
-    # ingest.ensure_race_schema(graph)
-    # ingest.create_race(graph, race_id, task_id)
-    # for racer, trace in ...: ingest.add_racer(...) + ingest.ingest_racer_trace(...)
-    # ingest.mark_in_scope(graph, task_id, reference_patch)
-    # while not done: checkpoint_loop(race_state); advance checkpoint
-    raise NotImplementedError("race runner not implemented yet")
+def _load_racers(traces_dir: Path) -> list[tuple[Racer, Path, Path, dict]]:
+    """One racer per <run_id>.trajectory.jsonl (+ .result.json) in the dir."""
+    out = []
+    for traj in sorted(traces_dir.glob("*.trajectory.jsonl")):
+        result_path = traj.with_name(traj.name.replace(".trajectory.jsonl", ".result.json"))
+        result = json.loads(result_path.read_text()) if result_path.exists() else {}
+        run_id = result.get("run_id") or traj.name.split(".")[0]
+        racer = Racer(
+            id=run_id, name=run_id,
+            model=result.get("model", "azure/gpt-5.4-nano"),
+            virtual_key=f"vk-{run_id}",
+            total_tokens=int(result.get("total_tokens") or 0),
+            total_cost_usd=float(result.get("total_cost_usd") or 0.0),
+            total_steps=int(result.get("total_steps") or 0),
+        )
+        out.append((racer, traj, result_path, result))
+    return out
+
+
+def verify_winner(result: dict, rhb_task_dir: Path | None) -> tuple[bool, str]:
+    """Confirm the winner solved the task. For a real RabbitHoleBench task this
+    re-runs the pristine tests via rabbitholebench.scorer.check_task_success; for
+    a SWE-bench trace (no RHB Task / working tree) it uses the recorded resolution."""
+    if rhb_task_dir and rhb_task_dir.is_dir():
+        from rabbitholebench.schema import Task
+        task = Task.load(rhb_task_dir)
+        return check_task_success(task, rhb_task_dir / "repo"), "rabbitholebench.check_task_success"
+    return bool(result.get("task_success")), \
+        "SWE-bench eval label (check_task_success N/A: SWE-bench trace has no RHB task/workdir)"
+
+
+def run_race(traces_dir: Path, patch: Path, race_id: str = "race-1",
+             rhb_task_dir: Path | None = None) -> None:
+    cfg = load_config()
+    graph = GraphClient(cfg.neo4j)
+    wipe(graph)                                   # clean slate so the demo re-runs
+    ingest.ensure_race_schema(graph)
+
+    racers = _load_racers(traces_dir)
+    if not racers:
+        raise SystemExit(f"no *.trajectory.jsonl traces in {traces_dir}")
+    task_id = racers[0][3].get("task_id") or "unknown"
+
+    ingest.create_race(graph, race_id, task_id)
+    for racer, traj, result_path, _ in racers:
+        ingest.add_racer(graph, race_id, racer)
+        ingest.ingest_racer_trace(graph, race_id, traj, result_path, agent_name=racer.name)
+    in_scope = ingest.mark_in_scope(graph, task_id, patch)
+
+    print(f"\nRace {race_id} over {task_id}")
+    print(f"  in_scope (gold) files: {in_scope}")
+    print(f"  racers: {[r.id for r, *_ in racers]}")
+    print(f"  checkpoint every {cfg.checkpoint_every} steps, budget ${cfg.budget_usd:.2f}/racer\n")
+
+    state = RaceState(race_id=race_id, task_id=task_id,
+                      racers=[r for r, *_ in racers], graph=graph, config=cfg)
+
+    print("=" * 78)
+    for snap in checkpoint_loop(state):
+        print(f"checkpoint {snap['checkpoint']:>3}  (verdict: {snap['verdict_source']})")
+        for rc in snap["racers"]:
+            dec = next((d for d in snap["decisions"] if d["id"] == rc["id"]), None)
+            mark = {"running": "· ", "throttled": "~ ", "cut": "✂ ", "done": "✓ "}.get(rc["status"], "  ")
+            line = (f"   {mark}{rc['id']:<28} status={rc['status']:<9} "
+                    f"progress={rc['progress']:<5} spent=${rc['spent_usd']:<7}")
+            if dec and dec["action"] == "cut":
+                ev = dec["evidence"]
+                line += (f" -> CUT (ppd={ev.get('progress_per_dollar')}, thrash={ev.get('thrash')}, "
+                         f"off_task={ev.get('off_task_files')}) saved=${dec['cost_saved_usd']}")
+            print(line)
+        print("-" * 78)
+
+    # winner = the racer that was never cut
+    survivors = [r for r in state.racers if r.status != "cut"]
+    result_by_id = {r.id: res for r, _, _, res in racers}
+    total_saved = sum(r.cost_saved_usd for r in state.racers if r.status == "cut")
+
+    print("\n" + "=" * 78 + "\nFINAL SUMMARY\n" + "=" * 78)
+    if len(survivors) == 1:
+        w = survivors[0]
+        passed, how = verify_winner(result_by_id[w.id], rhb_task_dir)
+        print(f"  winner:      {w.id}")
+        print(f"  winner spent ${w.spent_usd:.4f} of its ${w.total_cost_usd:.4f} trace")
+        print(f"  cut:         {[r.id for r in state.racers if r.status=='cut']}")
+        print(f"  cost saved:  ${total_saved:.4f}  "
+              f"({total_saved / sum(r.total_cost_usd for r in state.racers):.0%} of total race spend avoided)")
+        print(f"  winner passed: {passed}   [{how}]")
+    else:
+        print(f"  no single winner; survivors={[r.id for r in survivors]} "
+              f"cost saved so far ${total_saved:.4f}")
+    graph.close()
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(description="Run one RaceJudge race end to end.")
+    ap.add_argument("--traces", type=Path, required=True, help="dir of *.trajectory.jsonl (+ .result.json)")
+    ap.add_argument("--patch", type=Path, required=True, help="gold/reference patch for the task")
+    ap.add_argument("--race-id", default="race-1")
+    ap.add_argument("--rhb-task-dir", type=Path, default=None,
+                    help="optional RabbitHoleBench task dir to verify via pristine tests")
+    args = ap.parse_args(argv)
+    run_race(args.traces, args.patch, race_id=args.race_id, rhb_task_dir=args.rhb_task_dir)
 
 
 if __name__ == "__main__":
-    raise SystemExit("racejudge.race is a stub; run logic not implemented yet")
+    main()
