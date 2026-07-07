@@ -53,6 +53,11 @@ class RaceJudgeConfig:
         default_factory=lambda: _env("RJ_JUDGE_MODEL", "")
     )
 
+    # allocator policy: "new" = graded progress + bounded immunity (post-completion
+    # waste can lose immunity); "old" = binary progress + absolute progress immunity
+    # (the pre-fix behavior, kept for A/B evaluation).
+    policy: str = field(default_factory=lambda: _env("RJ_POLICY", "new"))
+
 
 def load_config() -> RaceJudgeConfig:
     return RaceJudgeConfig()

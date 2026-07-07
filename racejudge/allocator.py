@@ -23,9 +23,10 @@ import httpx
 
 from . import signals
 
-# a racer is "flagged" (eligible to be cut by the rule) when it trips a flag
+# cut bars — used for both in-flight waste and post-completion waste
 FLAG_THRASH = 3
 FLAG_OFF_TASK = 2
+HIGH_PROGRESS = 0.9  # the "done" bar; progress alone does not grant immunity
 
 
 # --- backend 1: the built-in rule (also the universal fallback) ---------------
@@ -34,31 +35,69 @@ def _progress_per_dollar(b: dict) -> float:
     return b["progress"] / max(b["spent_usd"], 0.001)
 
 
-def decide_locally(bundle: list[dict]) -> dict:
-    """Cut the lowest progress-per-dollar racer ONLY if it also trips a flag
-    (thrash >= 3 OR off_task_files >= 2); otherwise keep all. Ties break toward
-    the higher spend / more-flagged racer."""
+def _protected(b: dict) -> bool:
+    """Progress does NOT grant absolute immunity: an agent is protected only if it
+    is done (progress >= 0.9) AND is not still wasting after completion."""
+    return (b["progress"] >= HIGH_PROGRESS
+            and b.get("post_thrash", 0) < FLAG_THRASH
+            and b.get("post_off_task", 0) < FLAG_OFF_TASK)
+
+
+def _wasteful(b: dict) -> bool:
+    """Trips a cut bar either in flight (behind + thrash/drift) or AFTER completion
+    (done but still thrashing/drifting)."""
+    return (b["thrash"] >= FLAG_THRASH or b["off_task_files"] >= FLAG_OFF_TASK
+            or b.get("post_thrash", 0) >= FLAG_THRASH or b.get("post_off_task", 0) >= FLAG_OFF_TASK)
+
+
+def decide_locally(bundle: list[dict], policy: str = "new") -> dict:
+    """Cut the worst racer among those that are wasteful AND not protected;
+    otherwise keep all. Cuts at most one racer per checkpoint (lowest
+    progress-per-dollar, ties broken toward higher spend / more waste).
+
+    policy="new": bounded immunity — a done agent (progress >= 0.9) that keeps
+      thrashing/drifting (post_thrash >= 3 or post_off_task >= 2) is NOT protected.
+    policy="old": absolute immunity — any agent at progress >= 0.9 (binary: gold
+      written) is never cut, regardless of ongoing waste (the pre-fix behavior)."""
     if not bundle:
         return {"decisions": []}
-    worst = sorted(
-        bundle,
-        key=lambda b: (_progress_per_dollar(b), -b["spent_usd"],
-                       -(b["thrash"] + b["off_task_files"])),
-    )[0]
-    flagged = worst["thrash"] >= FLAG_THRASH or worst["off_task_files"] >= FLAG_OFF_TASK
+    if policy == "old":
+        cuttable = [b for b in bundle
+                    if (b["thrash"] >= FLAG_THRASH or b["off_task_files"] >= FLAG_OFF_TASK)
+                    and b["progress"] < HIGH_PROGRESS]
+    else:
+        cuttable = [b for b in bundle if _wasteful(b) and not _protected(b)]
+    target = None
+    if cuttable:
+        target = sorted(
+            cuttable,
+            key=lambda b: (_progress_per_dollar(b), -b["spent_usd"],
+                           -(b["thrash"] + b["off_task_files"]
+                             + b.get("post_thrash", 0) + b.get("post_off_task", 0))),
+        )[0]
     decisions = []
     for b in bundle:
-        cut = b["id"] == worst["id"] and flagged
+        cut = target is not None and b["id"] == target["id"]
+        if cut and b["progress"] >= HIGH_PROGRESS:
+            rule = (f"done (progress {b['progress']:.2f}>=0.9) but still wasting after "
+                    f"completion (post_thrash={b.get('post_thrash', 0)}, "
+                    f"post_off_task={b.get('post_off_task', 0)})")
+        elif cut:
+            rule = (f"behind (progress {b['progress']:.2f}<0.9) and wasteful "
+                    f"(thrash={b['thrash']}, off_task={b['off_task_files']})")
+        elif _protected(b):
+            rule = "protected (done and not wasting post-completion)"
+        else:
+            rule = "kept (not wasteful)"
         decisions.append({
             "id": b["id"],
             "action": "cut" if cut else "keep",
             "evidence": {
-                "rule": "lowest progress-per-dollar and flagged" if cut else "kept",
-                "progress_per_dollar": round(_progress_per_dollar(b), 4),
+                "rule": rule,
                 "progress": round(b["progress"], 3),
+                "thrash": b["thrash"], "off_task_files": b["off_task_files"],
+                "post_thrash": b.get("post_thrash", 0), "post_off_task": b.get("post_off_task", 0),
                 "spent_usd": round(b["spent_usd"], 4),
-                "thrash": b["thrash"],
-                "off_task_files": b["off_task_files"],
             },
         })
     return {"decisions": decisions}
@@ -87,8 +126,12 @@ _JUDGE_SYSTEM = (
     "You are a budget allocator supervising several competing coding agents that "
     "are ALL attempting the same coding task. Your job is to CUT agents that are "
     "thrashing or drifting off-task so their remaining budget is saved, while "
-    "KEEPING agents that are making real progress toward the target files. Judge "
-    "only from the signals provided."
+    "KEEPING agents that are making real progress toward the target files. "
+    "Finishing the edit does NOT grant permanent immunity: an agent that has "
+    "reached high progress (>= 0.9) but keeps thrashing (post_completion_thrash "
+    ">= 3) or drifting (post_completion_off_task >= 2) afterward has lost its way "
+    "and should be throttled or cut — a finished agent should submit, not keep "
+    "burning budget. Judge only from the signals provided."
 )
 
 
@@ -97,23 +140,28 @@ def _judge_user_prompt(bundle: list[dict]) -> str:
     for b in bundle:
         lines += [
             f"- agent_id: {b['id']}",
-            f"    progress: {round(b['progress'], 3)}            # fraction of the target files it has correctly edited (1.0 = all)",
+            f"    progress: {round(b['progress'], 3)}            # 0..1, how much of the target files it has correctly edited AND settled (1.0 = done)",
             f"    thrash_count: {b['thrash']}          # repeated failing commands",
             f"    off_task_files: {b['off_task_files']}        # files touched outside the task scope",
+            f"    post_completion_thrash: {b.get('post_thrash', 0)}    # repeated failing commands AFTER it finished the edit",
+            f"    post_completion_off_task: {b.get('post_off_task', 0)}  # off-scope files touched AFTER it finished the edit",
             f"    spent_usd: {round(b['spent_usd'], 4)}",
             f"    cost_saved_if_cut_usd: {round(b['cost_saved_if_cut_usd'], 4)}   # budget saved if cut now",
             "",
         ]
     lines += [
         "Decide an action for EVERY agent. Rules:",
-        "- 'Thrashing or drifting' means thrash_count >= 3 OR off_task_files >= 2. A single "
-        "failed command or a single off-task file is normal exploration, NOT grounds to cut.",
-        "- Cut an agent ONLY when it is BOTH behind on progress (progress < 1.0) AND thrashing "
-        "or drifting by that threshold.",
+        "- 'Thrashing or drifting' means the count is >= 3 for thrash or >= 2 for off_task. A "
+        "single failed command or a single off-task file is normal exploration, NOT grounds to cut.",
+        "- BEHIND agent: if progress < 0.9 AND (thrash_count >= 3 OR off_task_files >= 2), cut it.",
         "- Early in a race EVERY agent may show progress 0.0 because none has finished editing "
         "yet; do NOT cut for low progress alone — the thrash/drift threshold must also be met.",
-        "- NEVER cut an agent that is making progress, even if it is spending a lot.",
-        "- Otherwise keep it (throttle only if genuinely uncertain).",
+        "- An agent is PROTECTED only if progress >= 0.9 AND post_completion_thrash < 3 AND "
+        "post_completion_off_task < 2. Progress alone is NOT immunity.",
+        "- DONE-BUT-WASTING agent: if progress >= 0.9 BUT post_completion_thrash >= 3 OR "
+        "post_completion_off_task >= 2, it has lost immunity — CUT or throttle it; a finished "
+        "agent should submit, not keep burning budget.",
+        "- Otherwise keep it.",
         "",
         "Return ONLY a JSON object, with no prose and no markdown fences:",
         '{"decisions":[{"id":"<agent_id>","action":"keep|throttle|cut",'
@@ -190,16 +238,17 @@ def get_verdict(bundle: list[dict], config) -> tuple[dict, str]:
     """Route to the configured judge backend; fall back to the local rule if a
     remote backend is unavailable. Returns (verdict, source)."""
     backend = (config.judge_backend or "rocketride").lower()
+    policy = getattr(config, "policy", "new")
     if backend == "rule":
-        return decide_locally(bundle), "rule"
+        return decide_locally(bundle, policy), "rule"
     if backend == "local_llm":
         v = decide_with_llm(bundle, config)
-        return (v, "local_llm") if v is not None else (decide_locally(bundle), "local_llm->rule")
+        return (v, "local_llm") if v is not None else (decide_locally(bundle, policy), "local_llm->rule")
     # default: rocketride
     v = _decide_rocketride(bundle, config)
     if v is not None:
         return v, "rocketride"
-    return decide_locally(bundle), ("rocketride->rule" if getattr(config.rocketride, "uri", "") else "rule")
+    return decide_locally(bundle, policy), ("rocketride->rule" if getattr(config.rocketride, "uri", "") else "rule")
 
 
 # --- graph write -------------------------------------------------------------
@@ -223,18 +272,35 @@ def _write_allocation(graph, race_id, agent_id, checkpoint, action, evidence, co
 
 # --- the loop ----------------------------------------------------------------
 
-def _gather(graph, racer, checkpoint) -> dict:
-    """All checkpoint signals for one racer, filtered to step <= checkpoint."""
+def _gather(graph, racer, checkpoint, config) -> dict:
+    """All checkpoint signals for one racer, filtered to step <= checkpoint.
+    Under policy="old" progress is binary and post-completion waste is ignored."""
+    budget = config.budget_usd
     thrash = signals.thrash_count(graph, racer.name, checkpoint)["thrash_count"]
     off_task = signals.off_task_files(graph, racer.name, checkpoint)["count"]
     tokens = signals.spend_so_far(graph, racer.name, checkpoint)["tokens"]
-    prog = signals.progress(graph, racer.name, checkpoint)["progress"]
-    frac = (tokens / racer.total_tokens) if racer.total_tokens else 0.0
-    spent_usd = racer.total_cost_usd * frac
+    pinfo = signals.progress(graph, racer.name, checkpoint)
+    if getattr(config, "policy", "new") == "old":
+        prog = 1.0 if pinfo["gold_written"] > 0 else 0.0   # binary progress
+        post_thrash = post_off = 0                          # old policy ignores it
+    else:
+        prog = pinfo["progress"]
+        pcw = signals.post_completion_waste(graph, racer.name, checkpoint)
+        post_thrash, post_off = pcw["post_thrash"], pcw["post_off_task"]
+    if racer.total_tokens > 0 and racer.total_cost_usd > 0:
+        # full recorded trace known: report the provable remaining-trace spend
+        spent_usd = racer.total_cost_usd * (tokens / racer.total_tokens)
+        cost_saved = max(racer.total_cost_usd - spent_usd, 0.0)
+    else:
+        # trace total unavailable (e.g. a live race): fall back to budget - spent
+        spent_usd = 0.0
+        cost_saved = max(budget - spent_usd, 0.0)
     return {
         "id": racer.id, "spent_usd": spent_usd, "progress": prog,
         "thrash": thrash, "off_task_files": off_task,
-        "cost_saved_if_cut_usd": max(racer.total_cost_usd - spent_usd, 0.0),
+        "post_thrash": post_thrash, "post_off_task": post_off,
+        "completed": pinfo["gold_total"] > 0 and pinfo["gold_written"] >= pinfo["gold_total"],
+        "cost_saved_if_cut_usd": cost_saved,
     }
 
 
@@ -252,7 +318,7 @@ def checkpoint_loop(race_state):
             break
 
         # (a) gather signals (includes cost_saved_if_cut_usd)
-        bundles = {r.id: _gather(graph, r, cp) for r in funded}
+        bundles = {r.id: _gather(graph, r, cp, config) for r in funded}
         for r in funded:
             b = bundles[r.id]
             r.spent_usd, r.progress = b["spent_usd"], b["progress"]
@@ -292,6 +358,8 @@ def checkpoint_loop(race_state):
                     "progress": round(b["progress"], 3),
                     "thrash": b["thrash"],
                     "off_task_files": b["off_task_files"],
+                    "post_thrash": b["post_thrash"],
+                    "post_off_task": b["post_off_task"],
                     "spent_usd": round(b["spent_usd"], 4),
                     "cost_saved_if_cut_usd": round(b["cost_saved_if_cut_usd"], 4),
                 }

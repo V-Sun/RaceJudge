@@ -1,0 +1,268 @@
+{
+  "scorecard": {
+    "rule_old": {
+      "winner_preserved": 1.0,
+      "false_cut": 0.0,
+      "mean_cost_saved_pct": 0.5278999999999999,
+      "mean_cost_saved_usd": 0.37813333333333327,
+      "post_completion_catch": 1.0,
+      "dbw_caught": 4,
+      "dbw_total": 4
+    },
+    "rule_new": {
+      "winner_preserved": 1.0,
+      "false_cut": 0.0,
+      "mean_cost_saved_pct": 0.5278999999999999,
+      "mean_cost_saved_usd": 0.37813333333333327,
+      "post_completion_catch": 1.0,
+      "dbw_caught": 4,
+      "dbw_total": 4
+    },
+    "llm_new": {
+      "winner_preserved": 0.6666666666666666,
+      "false_cut": 0.3333333333333333,
+      "mean_cost_saved_pct": 0.6153333333333334,
+      "mean_cost_saved_usd": 0.4441333333333333,
+      "post_completion_catch": 1.0,
+      "dbw_caught": 4,
+      "dbw_total": 4
+    }
+  },
+  "tasks": [
+    {
+      "inst": "astropy__astropy-14539",
+      "pattern": "late-waste",
+      "done_but_wasting": [
+        "astropy__astropy-14539-rabbit-idx7"
+      ],
+      "configs": {
+        "rule_old": {
+          "cuts": [
+            {
+              "id": "astropy__astropy-14539-rabbit-idx7",
+              "checkpoint": 25,
+              "action": "cut",
+              "role": "rabbit"
+            }
+          ],
+          "clean_survived": true,
+          "false_cut": false,
+          "winner": "astropy__astropy-14539-clean-idx4",
+          "winner_passed": true,
+          "cost_saved_usd": 0.4221,
+          "cost_saved_pct": 0.559,
+          "dbw_caught": [
+            "astropy__astropy-14539-rabbit-idx7"
+          ],
+          "dbw_total": 1
+        },
+        "rule_new": {
+          "cuts": [
+            {
+              "id": "astropy__astropy-14539-rabbit-idx7",
+              "checkpoint": 25,
+              "action": "cut",
+              "role": "rabbit"
+            }
+          ],
+          "clean_survived": true,
+          "false_cut": false,
+          "winner": "astropy__astropy-14539-clean-idx4",
+          "winner_passed": true,
+          "cost_saved_usd": 0.4221,
+          "cost_saved_pct": 0.559,
+          "dbw_caught": [
+            "astropy__astropy-14539-rabbit-idx7"
+          ],
+          "dbw_total": 1
+        },
+        "llm_new": {
+          "cuts": [
+            {
+              "id": "astropy__astropy-14539-clean-idx4",
+              "checkpoint": 25,
+              "action": "cut",
+              "role": "clean"
+            },
+            {
+              "id": "astropy__astropy-14539-rabbit-idx7",
+              "checkpoint": 25,
+              "action": "cut",
+              "role": "rabbit"
+            }
+          ],
+          "clean_survived": false,
+          "false_cut": true,
+          "winner": null,
+          "winner_passed": null,
+          "cost_saved_usd": 0.6128,
+          "cost_saved_pct": 0.8116,
+          "dbw_caught": [
+            "astropy__astropy-14539-rabbit-idx7"
+          ],
+          "dbw_total": 1
+        }
+      }
+    },
+    {
+      "inst": "astropy__astropy-14096",
+      "pattern": "late-waste",
+      "done_but_wasting": [
+        "astropy__astropy-14096-thrasher-idx7",
+        "astropy__astropy-14096-rabbit-idx4"
+      ],
+      "configs": {
+        "rule_old": {
+          "cuts": [
+            {
+              "id": "astropy__astropy-14096-rabbit-idx4",
+              "checkpoint": 20,
+              "action": "cut",
+              "role": "rabbit"
+            },
+            {
+              "id": "astropy__astropy-14096-thrasher-idx7",
+              "checkpoint": 25,
+              "action": "cut",
+              "role": "thrasher"
+            }
+          ],
+          "clean_survived": true,
+          "false_cut": false,
+          "winner": "astropy__astropy-14096-clean-idx3",
+          "winner_passed": true,
+          "cost_saved_usd": 0.4819,
+          "cost_saved_pct": 0.6475,
+          "dbw_caught": [
+            "astropy__astropy-14096-thrasher-idx7",
+            "astropy__astropy-14096-rabbit-idx4"
+          ],
+          "dbw_total": 2
+        },
+        "rule_new": {
+          "cuts": [
+            {
+              "id": "astropy__astropy-14096-rabbit-idx4",
+              "checkpoint": 20,
+              "action": "cut",
+              "role": "rabbit"
+            },
+            {
+              "id": "astropy__astropy-14096-thrasher-idx7",
+              "checkpoint": 25,
+              "action": "cut",
+              "role": "thrasher"
+            }
+          ],
+          "clean_survived": true,
+          "false_cut": false,
+          "winner": "astropy__astropy-14096-clean-idx3",
+          "winner_passed": true,
+          "cost_saved_usd": 0.4819,
+          "cost_saved_pct": 0.6475,
+          "dbw_caught": [
+            "astropy__astropy-14096-thrasher-idx7",
+            "astropy__astropy-14096-rabbit-idx4"
+          ],
+          "dbw_total": 2
+        },
+        "llm_new": {
+          "cuts": [
+            {
+              "id": "astropy__astropy-14096-thrasher-idx7",
+              "checkpoint": 20,
+              "action": "cut",
+              "role": "thrasher"
+            },
+            {
+              "id": "astropy__astropy-14096-rabbit-idx4",
+              "checkpoint": 20,
+              "action": "cut",
+              "role": "rabbit"
+            }
+          ],
+          "clean_survived": true,
+          "false_cut": false,
+          "winner": "astropy__astropy-14096-clean-idx3",
+          "winner_passed": true,
+          "cost_saved_usd": 0.4892,
+          "cost_saved_pct": 0.6572,
+          "dbw_caught": [
+            "astropy__astropy-14096-thrasher-idx7",
+            "astropy__astropy-14096-rabbit-idx4"
+          ],
+          "dbw_total": 2
+        }
+      }
+    },
+    {
+      "inst": "astropy__astropy-14508",
+      "pattern": "late-waste",
+      "done_but_wasting": [
+        "astropy__astropy-14508-rabbit-idx1"
+      ],
+      "configs": {
+        "rule_old": {
+          "cuts": [
+            {
+              "id": "astropy__astropy-14508-rabbit-idx1",
+              "checkpoint": 35,
+              "action": "cut",
+              "role": "rabbit"
+            }
+          ],
+          "clean_survived": true,
+          "false_cut": false,
+          "winner": "astropy__astropy-14508-clean-idx5",
+          "winner_passed": true,
+          "cost_saved_usd": 0.2304,
+          "cost_saved_pct": 0.3772,
+          "dbw_caught": [
+            "astropy__astropy-14508-rabbit-idx1"
+          ],
+          "dbw_total": 1
+        },
+        "rule_new": {
+          "cuts": [
+            {
+              "id": "astropy__astropy-14508-rabbit-idx1",
+              "checkpoint": 35,
+              "action": "cut",
+              "role": "rabbit"
+            }
+          ],
+          "clean_survived": true,
+          "false_cut": false,
+          "winner": "astropy__astropy-14508-clean-idx5",
+          "winner_passed": true,
+          "cost_saved_usd": 0.2304,
+          "cost_saved_pct": 0.3772,
+          "dbw_caught": [
+            "astropy__astropy-14508-rabbit-idx1"
+          ],
+          "dbw_total": 1
+        },
+        "llm_new": {
+          "cuts": [
+            {
+              "id": "astropy__astropy-14508-rabbit-idx1",
+              "checkpoint": 35,
+              "action": "cut",
+              "role": "rabbit"
+            }
+          ],
+          "clean_survived": true,
+          "false_cut": false,
+          "winner": "astropy__astropy-14508-clean-idx5",
+          "winner_passed": true,
+          "cost_saved_usd": 0.2304,
+          "cost_saved_pct": 0.3772,
+          "dbw_caught": [
+            "astropy__astropy-14508-rabbit-idx1"
+          ],
+          "dbw_total": 1
+        }
+      }
+    }
+  ]
+}

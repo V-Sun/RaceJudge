@@ -60,9 +60,21 @@ def off_task_files(graph: GraphClient, agent: str, checkpoint: int | None = None
     return {"agent": agent, "checkpoint": checkpoint, "count": len(rows), "off_task_files": rows}
 
 
+# graded progress: how long (steps) a gold edit must sit un-touched to read as fully
+# "settled". Larger than one checkpoint so progress ramps rather than switching 0->1.
+SETTLE_WINDOW = 8
+HIGH_PROGRESS = 0.9  # the "done" bar used for post-completion-waste and immunity
+
+
 def progress(graph: GraphClient, agent: str, checkpoint: int) -> dict:
-    """Fraction of the task's in_scope (gold-patch) files the racer has WRITTEN to
-    by the checkpoint, over the :WROTE edges. 1.0 == every gold file has been edited."""
+    """Graded progress in [0, 1], NOT a 0/1 switch. Combines:
+      - frac_written : fraction of in_scope gold files the racer has WRITTEN to,
+      - churn_factor : written / distinct-gold-write-steps (a file rewritten many
+                       times is not "done" -> < 1),
+      - stability    : edit stability, ramping 0->1 over SETTLE_WINDOW steps since
+                       the last gold write (a just-made or actively re-churned edit
+                       is not yet settled).
+    progress = frac_written * churn_factor * stability."""
     row = graph.run(
         """
         MATCH (:Agent {name: $agent})<-[:BY]-(r:Run)
@@ -71,16 +83,74 @@ def progress(graph: GraphClient, agent: str, checkpoint: int) -> dict:
         WITH rid, tid, count(DISTINCT tot) AS total
         OPTIONAL MATCH (a:Action {run_id: rid})-[:WROTE]->(w:File {task_id: tid, in_scope: true})
             WHERE a.step <= $checkpoint
-        RETURN total, count(DISTINCT w) AS written
+        RETURN total, count(DISTINCT w) AS written,
+               max(a.step) AS last_write, count(DISTINCT a.step) AS write_steps
         """,
         agent=agent,
         checkpoint=checkpoint,
     )
     total = row[0]["total"] if row else 0
     written = row[0]["written"] if row else 0
+    last_write = row[0]["last_write"] if row else None
+    write_steps = row[0]["write_steps"] if row else 0
     frac = (written / total) if total else 0.0
-    return {"agent": agent, "checkpoint": checkpoint,
-            "progress": frac, "gold_written": written, "gold_total": total}
+    if written == 0 or last_write is None:
+        churn_factor = stability = 0.0
+    else:
+        churn_factor = written / max(write_steps, written)          # 1.0 == no re-churn
+        stability = min((checkpoint - last_write) / SETTLE_WINDOW, 1.0)
+    prog = round(frac * churn_factor * stability, 3)
+    return {"agent": agent, "checkpoint": checkpoint, "progress": prog,
+            "frac_written": round(frac, 3), "gold_written": written, "gold_total": total,
+            "churn_factor": round(churn_factor, 3), "stability": round(stability, 3),
+            "last_gold_write_step": last_write}
+
+
+def post_completion_waste(graph: GraphClient, agent: str, checkpoint: int) -> dict:
+    """Waste that occurs AFTER the racer has completed the gold edit. Completion =
+    the step by which every in_scope gold file has first been written (frac == 1).
+    A truly done agent should submit; thrash/drift after that point is what this
+    catches. Returns post_thrash (max repeated failing command) and post_off_task
+    (distinct off-scope files touched) restricted to steps after completion."""
+    firsts = graph.run(
+        """
+        MATCH (:Agent {name: $agent})<-[:BY]-(r:Run)
+        WITH r.run_id AS rid, r.task_id AS tid
+        MATCH (g:File {task_id: tid, in_scope: true})
+        OPTIONAL MATCH (a:Action {run_id: rid})-[:WROTE]->(g)
+            WHERE a.step <= $checkpoint
+        WITH g, min(a.step) AS first_write
+        RETURN collect(first_write) AS firsts
+        """,
+        agent=agent, checkpoint=checkpoint,
+    )[0]["firsts"]
+    if not firsts or any(f is None for f in firsts):
+        return {"agent": agent, "checkpoint": checkpoint, "completed": False,
+                "completion_step": None, "post_thrash": 0, "post_off_task": 0}
+    cstep = max(firsts)
+    post_thrash = graph.run(
+        """
+        MATCH (:Agent {name: $agent})<-[:BY]-(r:Run)
+        MATCH (a:Action {run_id: r.run_id})-[:RAN]->(c:Command)
+        WHERE a.exit_code IS NOT NULL AND a.exit_code <> 0
+          AND a.step > $cstep AND a.step <= $checkpoint
+        WITH c.text AS cmd, a.exit_code AS ec, count(*) AS n
+        RETURN coalesce(max(n), 0) AS pt
+        """,
+        agent=agent, cstep=cstep, checkpoint=checkpoint,
+    )[0]["pt"]
+    post_off = graph.run(
+        """
+        MATCH (:Agent {name: $agent})<-[:BY]-(r:Run)
+        MATCH (a:Action {run_id: r.run_id})-[:READ|WROTE]->(f:File)
+        WHERE coalesce(f.in_scope, false) = false
+          AND a.step > $cstep AND a.step <= $checkpoint
+        RETURN count(DISTINCT f) AS po
+        """,
+        agent=agent, cstep=cstep, checkpoint=checkpoint,
+    )[0]["po"]
+    return {"agent": agent, "checkpoint": checkpoint, "completed": True,
+            "completion_step": cstep, "post_thrash": post_thrash, "post_off_task": post_off}
 
 
 def spend_so_far(graph: GraphClient, agent: str, checkpoint: int) -> dict:

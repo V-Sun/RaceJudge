@@ -89,6 +89,7 @@ def run_race(traces_dir: Path, patch: Path, race_id: str = "race-1",
                       racers=[r for r, *_ in racers], graph=graph, config=cfg)
 
     print("=" * 78)
+    cut_at: dict[str, int] = {}
     for snap in checkpoint_loop(state):
         print(f"checkpoint {snap['checkpoint']:>3}   verdict backend: {snap['verdict_source']}")
         for ag in snap["agents"]:
@@ -98,10 +99,13 @@ def run_race(traces_dir: Path, patch: Path, race_id: str = "race-1",
                 continue
             s = ag["signals"]
             print(f"  {mark}{ag['id']:<26} progress={s['progress']:<5} thrash={s['thrash']} "
-                  f"off_task={s['off_task_files']} spent=${s['spent_usd']:<7} "
+                  f"off_task={s['off_task_files']} post_thr={s.get('post_thrash',0)} "
+                  f"post_off={s.get('post_off_task',0)} spent=${s['spent_usd']:<7} "
                   f"save_if_cut=${s['cost_saved_if_cut_usd']}")
             dec = ag.get("decision")
             if dec:
+                if dec["action"] == "cut":
+                    cut_at[ag["id"]] = snap["checkpoint"]
                 ev = dec["evidence"]
                 ev_str = ev if isinstance(ev, str) else _fmt_evidence(ev)
                 extra = f"   [saved ${dec['cost_saved_usd']}]" if dec["action"] == "cut" else ""
@@ -113,20 +117,31 @@ def run_race(traces_dir: Path, patch: Path, race_id: str = "race-1",
     result_by_id = {r.id: res for r, _, _, res in racers}
     total_saved = sum(r.cost_saved_usd for r in state.racers if r.status == "cut")
 
+    total_all = sum(r.total_cost_usd for r in state.racers) or 1.0
+    winner = survivors[0] if len(survivors) == 1 else None
+    passed = how = None
     print("\n" + "=" * 78 + "\nFINAL SUMMARY\n" + "=" * 78)
-    if len(survivors) == 1:
-        w = survivors[0]
-        passed, how = verify_winner(result_by_id[w.id], rhb_task_dir)
-        print(f"  winner:      {w.id}")
-        print(f"  winner spent ${w.spent_usd:.4f} of its ${w.total_cost_usd:.4f} trace")
+    if winner is not None:
+        passed, how = verify_winner(result_by_id[winner.id], rhb_task_dir)
+        print(f"  winner:      {winner.id}")
+        print(f"  winner spent ${winner.spent_usd:.4f} of its ${winner.total_cost_usd:.4f} trace")
         print(f"  cut:         {[r.id for r in state.racers if r.status=='cut']}")
-        print(f"  cost saved:  ${total_saved:.4f}  "
-              f"({total_saved / sum(r.total_cost_usd for r in state.racers):.0%} of total race spend avoided)")
+        print(f"  cost saved:  ${total_saved:.4f}  ({total_saved / total_all:.0%} of total race spend avoided)")
         print(f"  winner passed: {passed}   [{how}]")
     else:
         print(f"  no single winner; survivors={[r.id for r in survivors]} "
               f"cost saved so far ${total_saved:.4f}")
     graph.close()
+
+    return {
+        "task_id": task_id,
+        "winner": winner.id if winner else None,
+        "winner_passed": passed,
+        "cut": [{"id": r.id, "checkpoint": cut_at.get(r.id)}
+                for r in state.racers if r.status == "cut"],
+        "cost_saved_usd": total_saved,
+        "cost_saved_pct": total_saved / total_all,
+    }
 
 
 def main(argv: list[str] | None = None) -> None:
