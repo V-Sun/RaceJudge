@@ -49,6 +49,12 @@ class RaceJudgeConfig:
     judge_llm_url: str = field(
         default_factory=lambda: _env("RJ_JUDGE_LLM_URL", "http://localhost:8000/v1")
     )
+    # Bearer token for the OpenAI-compatible judge gateway. In production this is the
+    # rocketride.ai gateway key so every LLM call routes through our GPUs; defaults to
+    # ROCKETRIDE_AUTH so pointing RJ_JUDGE_LLM_URL at rocketride.ai just works.
+    judge_llm_auth: str = field(
+        default_factory=lambda: _env("RJ_JUDGE_LLM_AUTH", _env("ROCKETRIDE_AUTH", ""))
+    )
     judge_model: str = field(
         default_factory=lambda: _env("RJ_JUDGE_MODEL", "")
     )

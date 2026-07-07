@@ -47,6 +47,10 @@ class RaceState:
     # checkpoint_loop(race_state) signature stays single-arg.
     graph: object = field(default=None, repr=False)
     config: object = field(default=None, repr=False)
+    # behavioral completion: racer_id -> the step at which the supervisor first
+    # judged behavioral progress >= 0.9. Drives post-completion-waste under the
+    # new policy (replaces the gold-file completion step).
+    completion_step: dict[str, int] = field(default_factory=dict, repr=False)
 
     def funded(self) -> list[Racer]:
         return [r for r in self.racers if r.status not in ("cut",)]

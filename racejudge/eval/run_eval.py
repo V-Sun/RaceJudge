@@ -66,8 +66,12 @@ def run_task(task, base_cfg, headline_backend):
             cfg = dataclasses.replace(base_cfg, judge_backend=backend, policy=policy)
             state = RaceState(race_id=race_id, task_id=inst, racers=racers, graph=graph, config=cfg)
             actions = {}  # id -> (checkpoint, action)
+            peak = {}     # id -> peak supervisor progress across checkpoints
             for snap in checkpoint_loop(state):
                 for ag in snap["agents"]:
+                    s = ag.get("signals")
+                    if s:
+                        peak[ag["id"]] = max(peak.get(ag["id"], 0.0), s.get("progress") or 0.0)
                     dec = ag.get("decision")
                     if dec and dec["action"] in ("cut", "throttle") and ag["id"] not in actions:
                         actions[ag["id"]] = (snap["checkpoint"], dec["action"])
@@ -85,10 +89,31 @@ def run_task(task, base_cfg, headline_backend):
                 winner=(None if clean_cut else clean_id),
                 winner_passed=(None if clean_cut else next(d["resolved"] for d in defs if d["run_id"] == clean_id)),
                 cost_saved_usd=round(cost_saved, 4), cost_saved_pct=round(cost_saved / total_cost, 4),
-                dbw_caught=caught, dbw_total=len(dbw_ids))
+                dbw_caught=caught, dbw_total=len(dbw_ids),
+                # judge calibration inputs: the supervisor's peak behavioral progress
+                # per racer vs the eval-only ground truth (did it actually resolve?)
+                racer_progress=[dict(id=d["run_id"], role=d["role"],
+                                     resolved=bool(d["resolved"]),
+                                     peak_progress=round(peak.get(d["run_id"], 0.0), 3))
+                                for d in defs])
         return out
     finally:
         graph.close()
+
+
+def _pearson(xs, ys):
+    """Point-biserial / Pearson correlation between the supervisor's peak progress
+    (xs, continuous) and actual resolution (ys, 0/1). None if variance is zero."""
+    n = len(xs)
+    if n < 2:
+        return None
+    mx, my = sum(xs) / n, sum(ys) / n
+    sxx = sum((x - mx) ** 2 for x in xs)
+    syy = sum((y - my) ** 2 for y in ys)
+    if sxx <= 0 or syy <= 0:
+        return None
+    sxy = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+    return sxy / (sxx * syy) ** 0.5
 
 
 def scorecard(results):
@@ -100,9 +125,19 @@ def scorecard(results):
         cs_usd = sum(r["configs"][cfg]["cost_saved_usd"] for r in results) / n
         dbw_t = sum(r["configs"][cfg]["dbw_total"] for r in results)
         dbw_c = sum(len(r["configs"][cfg]["dbw_caught"]) for r in results)
+        # calibration: supervisor peak progress vs actual resolution, over all racers
+        rp = [x for r in results for x in r["configs"][cfg].get("racer_progress", [])]
+        xs = [x["peak_progress"] for x in rp]
+        ys = [1.0 if x["resolved"] else 0.0 for x in rp]
+        res = [x["peak_progress"] for x in rp if x["resolved"]]
+        unres = [x["peak_progress"] for x in rp if not x["resolved"]]
         return dict(winner_preserved=wp, false_cut=fc, mean_cost_saved_pct=cs_pct,
                     mean_cost_saved_usd=cs_usd, post_completion_catch=(dbw_c / dbw_t if dbw_t else 0.0),
-                    dbw_caught=dbw_c, dbw_total=dbw_t)
+                    dbw_caught=dbw_c, dbw_total=dbw_t,
+                    calibration_r=_pearson(xs, ys),
+                    mean_prog_resolved=(sum(res) / len(res) if res else None),
+                    mean_prog_unresolved=(sum(unres) / len(unres) if unres else None),
+                    n_racers=len(rp))
     return {c: agg(c) for c in ("rule_old", "rule_new", "llm_new")}
 
 
@@ -149,6 +184,18 @@ def main():
           f"{sc['rule_old']['dbw_caught']}/{sc['rule_old']['dbw_total']:>11}"
           f"{sc['rule_new']['dbw_caught']}/{sc['rule_new']['dbw_total']:>11}"
           f"{sc['llm_new']['dbw_caught']}/{sc['llm_new']['dbw_total']:>13}")
+    print("-" * len(hdr))
+
+    def _r(c, key):
+        v = sc[c].get(key)
+        return "  n/a" if v is None else f"{v:+.2f}" if key == "calibration_r" else f"{v:.2f}"
+    print("JUDGE CALIBRATION (behavioral progress vs actual task resolution)")
+    print(f"{'  progress<->resolved corr r':<34}{_r('rule_old','calibration_r'):>14}"
+          f"{_r('rule_new','calibration_r'):>14}{_r('llm_new','calibration_r'):>16}")
+    print(f"{'  mean progress | resolved':<34}{_r('rule_old','mean_prog_resolved'):>14}"
+          f"{_r('rule_new','mean_prog_resolved'):>14}{_r('llm_new','mean_prog_resolved'):>16}")
+    print(f"{'  mean progress | unresolved':<34}{_r('rule_old','mean_prog_unresolved'):>14}"
+          f"{_r('rule_new','mean_prog_unresolved'):>14}{_r('llm_new','mean_prog_unresolved'):>16}")
     print("\nBEFORE->AFTER (old rule -> new rule): "
           f"false-cut {sc['rule_old']['false_cut']*100:.0f}%->{sc['rule_new']['false_cut']*100:.0f}%, "
           f"post-completion catch {sc['rule_old']['post_completion_catch']*100:.0f}%->{sc['rule_new']['post_completion_catch']*100:.0f}%, "

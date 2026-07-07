@@ -1,0 +1,750 @@
+[
+ {
+  "inst": "astropy__astropy-13453",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 7,
+    "steps": 57,
+    "thrash": 1,
+    "failrate": 0.12,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 0,
+    "steps": 59,
+    "thrash": 4,
+    "failrate": 0.15,
+    "resolved": false
+   },
+   {
+    "role": "dbw",
+    "idx": 1,
+    "steps": 62,
+    "thrash": 4,
+    "failrate": 0.11,
+    "resolved": true
+   }
+  ]
+ },
+ {
+  "inst": "astropy__astropy-14369",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 4,
+    "steps": 47,
+    "thrash": 1,
+    "failrate": 0.13,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 0,
+    "steps": 72,
+    "thrash": 10,
+    "failrate": 0.21,
+    "resolved": false
+   }
+  ]
+ },
+ {
+  "inst": "django__django-11138",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 6,
+    "steps": 79,
+    "thrash": 1,
+    "failrate": 0.13,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 3,
+    "steps": 60,
+    "thrash": 3,
+    "failrate": 0.12,
+    "resolved": false
+   }
+  ]
+ },
+ {
+  "inst": "django__django-11265",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 2,
+    "steps": 90,
+    "thrash": 1,
+    "failrate": 0.11,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 0,
+    "steps": 84,
+    "thrash": 4,
+    "failrate": 0.15,
+    "resolved": false
+   },
+   {
+    "role": "dbw",
+    "idx": 4,
+    "steps": 47,
+    "thrash": 2,
+    "failrate": 0.04,
+    "resolved": true
+   }
+  ]
+ },
+ {
+  "inst": "django__django-11555",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 4,
+    "steps": 55,
+    "thrash": 1,
+    "failrate": 0.07,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 2,
+    "steps": 81,
+    "thrash": 7,
+    "failrate": 0.2,
+    "resolved": false
+   },
+   {
+    "role": "dbw",
+    "idx": 3,
+    "steps": 56,
+    "thrash": 2,
+    "failrate": 0.07,
+    "resolved": true
+   }
+  ]
+ },
+ {
+  "inst": "django__django-12209",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 0,
+    "steps": 72,
+    "thrash": 1,
+    "failrate": 0.06,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 2,
+    "steps": 99,
+    "thrash": 3,
+    "failrate": 0.03,
+    "resolved": false
+   },
+   {
+    "role": "dbw",
+    "idx": 7,
+    "steps": 57,
+    "thrash": 3,
+    "failrate": 0.07,
+    "resolved": true
+   }
+  ]
+ },
+ {
+  "inst": "django__django-13112",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 1,
+    "steps": 64,
+    "thrash": 1,
+    "failrate": 0.08,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 6,
+    "steps": 102,
+    "thrash": 3,
+    "failrate": 0.06,
+    "resolved": false
+   },
+   {
+    "role": "dbw",
+    "idx": 5,
+    "steps": 72,
+    "thrash": 2,
+    "failrate": 0.07,
+    "resolved": true
+   }
+  ]
+ },
+ {
+  "inst": "django__django-13346",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 4,
+    "steps": 48,
+    "thrash": 1,
+    "failrate": 0.08,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 1,
+    "steps": 56,
+    "thrash": 3,
+    "failrate": 0.07,
+    "resolved": false
+   },
+   {
+    "role": "dbw",
+    "idx": 0,
+    "steps": 53,
+    "thrash": 3,
+    "failrate": 0.09,
+    "resolved": true
+   }
+  ]
+ },
+ {
+  "inst": "django__django-13590",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 0,
+    "steps": 25,
+    "thrash": 1,
+    "failrate": 0.12,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 6,
+    "steps": 46,
+    "thrash": 3,
+    "failrate": 0.11,
+    "resolved": false
+   }
+  ]
+ },
+ {
+  "inst": "django__django-14404",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 0,
+    "steps": 55,
+    "thrash": 1,
+    "failrate": 0.11,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 4,
+    "steps": 71,
+    "thrash": 3,
+    "failrate": 0.13,
+    "resolved": false
+   },
+   {
+    "role": "dbw",
+    "idx": 7,
+    "steps": 59,
+    "thrash": 2,
+    "failrate": 0.08,
+    "resolved": true
+   }
+  ]
+ },
+ {
+  "inst": "django__django-15022",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 4,
+    "steps": 97,
+    "thrash": 1,
+    "failrate": 0.13,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 1,
+    "steps": 56,
+    "thrash": 3,
+    "failrate": 0.18,
+    "resolved": false
+   },
+   {
+    "role": "dbw",
+    "idx": 6,
+    "steps": 67,
+    "thrash": 2,
+    "failrate": 0.22,
+    "resolved": true
+   }
+  ]
+ },
+ {
+  "inst": "django__django-15098",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 3,
+    "steps": 63,
+    "thrash": 1,
+    "failrate": 0.13,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 6,
+    "steps": 66,
+    "thrash": 4,
+    "failrate": 0.18,
+    "resolved": false
+   }
+  ]
+ },
+ {
+  "inst": "django__django-15128",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 2,
+    "steps": 62,
+    "thrash": 1,
+    "failrate": 0.06,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 4,
+    "steps": 74,
+    "thrash": 5,
+    "failrate": 0.14,
+    "resolved": false
+   },
+   {
+    "role": "dbw",
+    "idx": 1,
+    "steps": 53,
+    "thrash": 4,
+    "failrate": 0.09,
+    "resolved": true
+   }
+  ]
+ },
+ {
+  "inst": "django__django-15503",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 2,
+    "steps": 71,
+    "thrash": 1,
+    "failrate": 0.08,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 7,
+    "steps": 111,
+    "thrash": 3,
+    "failrate": 0.14,
+    "resolved": false
+   },
+   {
+    "role": "dbw",
+    "idx": 3,
+    "steps": 105,
+    "thrash": 2,
+    "failrate": 0.1,
+    "resolved": true
+   }
+  ]
+ },
+ {
+  "inst": "django__django-15695",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 1,
+    "steps": 39,
+    "thrash": 1,
+    "failrate": 0.08,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 6,
+    "steps": 53,
+    "thrash": 5,
+    "failrate": 0.23,
+    "resolved": false
+   }
+  ]
+ },
+ {
+  "inst": "django__django-15957",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 2,
+    "steps": 75,
+    "thrash": 1,
+    "failrate": 0.03,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 0,
+    "steps": 78,
+    "thrash": 4,
+    "failrate": 0.09,
+    "resolved": false
+   }
+  ]
+ },
+ {
+  "inst": "django__django-16139",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 3,
+    "steps": 51,
+    "thrash": 1,
+    "failrate": 0.14,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 6,
+    "steps": 36,
+    "thrash": 3,
+    "failrate": 0.14,
+    "resolved": false
+   },
+   {
+    "role": "dbw",
+    "idx": 0,
+    "steps": 42,
+    "thrash": 3,
+    "failrate": 0.12,
+    "resolved": true
+   }
+  ]
+ },
+ {
+  "inst": "django__django-16315",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 0,
+    "steps": 68,
+    "thrash": 1,
+    "failrate": 0.13,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 4,
+    "steps": 76,
+    "thrash": 3,
+    "failrate": 0.08,
+    "resolved": false
+   },
+   {
+    "role": "dbw",
+    "idx": 1,
+    "steps": 68,
+    "thrash": 3,
+    "failrate": 0.07,
+    "resolved": true
+   }
+  ]
+ },
+ {
+  "inst": "django__django-16877",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 5,
+    "steps": 55,
+    "thrash": 1,
+    "failrate": 0.09,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 3,
+    "steps": 47,
+    "thrash": 4,
+    "failrate": 0.15,
+    "resolved": false
+   },
+   {
+    "role": "dbw",
+    "idx": 0,
+    "steps": 47,
+    "thrash": 2,
+    "failrate": 0.06,
+    "resolved": true
+   }
+  ]
+ },
+ {
+  "inst": "matplotlib__matplotlib-22871",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 1,
+    "steps": 41,
+    "thrash": 1,
+    "failrate": 0.07,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 4,
+    "steps": 65,
+    "thrash": 4,
+    "failrate": 0.18,
+    "resolved": false
+   },
+   {
+    "role": "dbw",
+    "idx": 0,
+    "steps": 60,
+    "thrash": 2,
+    "failrate": 0.13,
+    "resolved": true
+   }
+  ]
+ },
+ {
+  "inst": "matplotlib__matplotlib-25122",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 1,
+    "steps": 36,
+    "thrash": 1,
+    "failrate": 0.11,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 7,
+    "steps": 45,
+    "thrash": 3,
+    "failrate": 0.16,
+    "resolved": false
+   },
+   {
+    "role": "dbw",
+    "idx": 3,
+    "steps": 58,
+    "thrash": 5,
+    "failrate": 0.14,
+    "resolved": true
+   }
+  ]
+ },
+ {
+  "inst": "matplotlib__matplotlib-26113",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 5,
+    "steps": 38,
+    "thrash": 1,
+    "failrate": 0.05,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 7,
+    "steps": 51,
+    "thrash": 3,
+    "failrate": 0.14,
+    "resolved": false
+   },
+   {
+    "role": "dbw",
+    "idx": 0,
+    "steps": 27,
+    "thrash": 2,
+    "failrate": 0.22,
+    "resolved": true
+   }
+  ]
+ },
+ {
+  "inst": "mwaskom__seaborn-3069",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 0,
+    "steps": 51,
+    "thrash": 1,
+    "failrate": 0.06,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 1,
+    "steps": 76,
+    "thrash": 8,
+    "failrate": 0.16,
+    "resolved": false
+   },
+   {
+    "role": "dbw",
+    "idx": 2,
+    "steps": 138,
+    "thrash": 7,
+    "failrate": 0.09,
+    "resolved": true
+   }
+  ]
+ },
+ {
+  "inst": "pydata__xarray-4356",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 0,
+    "steps": 39,
+    "thrash": 1,
+    "failrate": 0.08,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 3,
+    "steps": 64,
+    "thrash": 3,
+    "failrate": 0.08,
+    "resolved": false
+   },
+   {
+    "role": "dbw",
+    "idx": 1,
+    "steps": 47,
+    "thrash": 3,
+    "failrate": 0.13,
+    "resolved": true
+   }
+  ]
+ },
+ {
+  "inst": "sphinx-doc__sphinx-7454",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 0,
+    "steps": 89,
+    "thrash": 1,
+    "failrate": 0.04,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 6,
+    "steps": 68,
+    "thrash": 5,
+    "failrate": 0.16,
+    "resolved": false
+   }
+  ]
+ },
+ {
+  "inst": "sphinx-doc__sphinx-8265",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 4,
+    "steps": 55,
+    "thrash": 1,
+    "failrate": 0.05,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 5,
+    "steps": 90,
+    "thrash": 3,
+    "failrate": 0.09,
+    "resolved": false
+   }
+  ]
+ },
+ {
+  "inst": "sphinx-doc__sphinx-9658",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 0,
+    "steps": 55,
+    "thrash": 1,
+    "failrate": 0.11,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 1,
+    "steps": 66,
+    "thrash": 4,
+    "failrate": 0.12,
+    "resolved": false
+   },
+   {
+    "role": "dbw",
+    "idx": 3,
+    "steps": 49,
+    "thrash": 3,
+    "failrate": 0.12,
+    "resolved": true
+   }
+  ]
+ },
+ {
+  "inst": "sympy__sympy-23534",
+  "picks": [
+   {
+    "role": "clean",
+    "idx": 7,
+    "steps": 38,
+    "thrash": 1,
+    "failrate": 0.11,
+    "resolved": true
+   },
+   {
+    "role": "thrash_failer",
+    "idx": 6,
+    "steps": 36,
+    "thrash": 3,
+    "failrate": 0.17,
+    "resolved": false
+   },
+   {
+    "role": "dbw",
+    "idx": 0,
+    "steps": 38,
+    "thrash": 2,
+    "failrate": 0.08,
+    "resolved": true
+   }
+  ]
+ }
+]

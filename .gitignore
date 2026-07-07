@@ -5,11 +5,21 @@ __pycache__/
 .pytest_cache/
 runs/
 results/
-
-# secrets / local credentials — never commit
+# node / next
+node_modules/
+.next/
+out/
+# secrets / local env — never commit
 .env
+.env.*
+!.env*.example
 *.env
+!*.env.example
 aura.env
 *.credentials
 secrets*
-neo4j*.env
+butterbase-judge.env
+# large derived eval data
+racejudge/eval/traces/
+racejudge/eval/traces_qwen/
+racejudge/eval/results*.json
